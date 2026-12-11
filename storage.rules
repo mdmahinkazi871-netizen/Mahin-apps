@@ -1,0 +1,57 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    // Global safety net: deny all unmatched Storage paths
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidFileName(fileName) {
+      return fileName is string &&
+             fileName.size() >= 1 &&
+             fileName.size() <= 128 &&
+             fileName.matches('^[a-zA-Z0-9._\\-]+$') &&
+             !fileName.matches('.*\\.\\..*');
+    }
+
+    function isValidVocalUpload() {
+      return request.resource != null &&
+             request.resource.size > 0 &&
+             request.resource.size <= 25 * 1024 * 1024 &&
+             request.resource.contentType != null &&
+             request.resource.contentType.matches('audio/(mpeg|mp3|wav|x-wav|wave|mp4|m4a|x-m4a|aac)') &&
+             request.resource.metadata != null &&
+             request.resource.metadata.ownerUid == request.auth.uid;
+    }
+
+    // User-uploaded dry vocal tracks (MP3, WAV, M4A/AAC, max 25 MB, owner-tagged)
+    match /vocals/{userId}/{fileName} {
+      allow get, delete: if isOwner(userId) && isValidFileName(fileName);
+      allow list: if isOwner(userId);
+      allow create, update: if isOwner(userId) && isValidFileName(fileName) && isValidVocalUpload();
+    }
+
+    // Backend-generated AI instrumentals (owner read/delete only; Admin SDK writes from server)
+    match /instrumentals/{userId}/{fileName} {
+      allow get, delete: if isOwner(userId) && isValidFileName(fileName);
+      allow list: if isOwner(userId);
+      allow write: if false;
+    }
+
+    // Backend-mastered final mixes (owner read/delete only; Admin SDK writes from server)
+    match /final-audio/{userId}/{fileName} {
+      allow get, delete: if isOwner(userId) && isValidFileName(fileName);
+      allow list: if isOwner(userId);
+      allow write: if false;
+    }
+  }
+}

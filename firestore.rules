@@ -1,0 +1,332 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny all unmatched paths by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isAdmin() {
+      return isSignedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    function isValidStoragePath(path, prefix, userId) {
+      return path is string &&
+             path.size() <= 300 &&
+             (path == '' || path.matches('^' + prefix + '/' + userId + '/[a-zA-Z0-9._\\-]+$'));
+    }
+
+    function isValidUserProfile(data) {
+      return data.uid is string &&
+             isValidId(data.uid) &&
+             data.fullName is string &&
+             data.fullName.size() >= 1 && data.fullName.size() <= 80 &&
+             data.email is string &&
+             data.email.size() <= 120 &&
+             (!('photoURL' in data) || data.photoURL == null || (data.photoURL is string && data.photoURL.size() <= 500)) &&
+             data.role in ['producer', 'admin'] &&
+             (!('handle' in data) || (data.handle is string && data.handle.size() >= 1 && data.handle.size() <= 40)) &&
+             (!('bio' in data) || (data.bio is string && data.bio.size() <= 300)) &&
+             (!('preferredGenres' in data) || (
+               data.preferredGenres is list &&
+               data.preferredGenres.size() <= 10 &&
+               (data.preferredGenres.size() == 0 || data.preferredGenres[0] is string)
+             )) &&
+             (!('exportFormat' in data) || (data.exportFormat is string && data.exportFormat.size() <= 40)) &&
+             (!('sampleRate' in data) || (data.sampleRate is string && data.sampleRate.size() <= 20)) &&
+             (!('autoNormalize' in data) || data.autoNormalize is bool) &&
+             (!('highContrastWaveforms' in data) || data.highContrastWaveforms is bool) &&
+             (!('reducedMotion' in data) || data.reducedMotion is bool) &&
+             (!('compactTrackView' in data) || data.compactTrackView is bool) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidProject(data) {
+      return data.projectId is string &&
+             isValidId(data.projectId) &&
+             data.userId is string &&
+             isValidId(data.userId) &&
+             data.projectName is string &&
+             data.projectName.size() >= 1 && data.projectName.size() <= 100 &&
+             isValidStoragePath(data.originalVocalPath, 'vocals', data.userId) &&
+             isValidStoragePath(data.instrumentalPath, 'instrumentals', data.userId) &&
+             isValidStoragePath(data.finalAudioPath, 'final-audio', data.userId) &&
+             data.status in ['draft', 'vocal_uploaded', 'analyzing', 'generating', 'mastering', 'completed', 'failed'] &&
+             data.duration is int && data.duration >= 0 && data.duration <= 3600000 &&
+             (!('genre' in data) || (data.genre is string && data.genre.size() >= 1 && data.genre.size() <= 50)) &&
+             (!('bpm' in data) || (data.bpm is int && data.bpm >= 40 && data.bpm <= 240)) &&
+             (!('musicalKey' in data) || (data.musicalKey is string && data.musicalKey.size() >= 1 && data.musicalKey.size() <= 24)) &&
+             (!('stageCompleted' in data) || (data.stageCompleted is int && data.stageCompleted >= 1 && data.stageCompleted <= 6)) &&
+             (!('mastered' in data) || data.mastered is bool) &&
+             (!('analysisStatus' in data) || data.analysisStatus in ['pending', 'uploading', 'analyzing', 'completed', 'failed']) &&
+             (!('analysisProgress' in data) || (data.analysisProgress is int && data.analysisProgress >= 0 && data.analysisProgress <= 100)) &&
+             (!('analysisMessage' in data) || (data.analysisMessage is string && data.analysisMessage.size() <= 300)) &&
+             (!('analysisError' in data) || (data.analysisError is string && data.analysisError.size() <= 500)) &&
+             (!('sampleRateHz' in data) || (data.sampleRateHz is int && data.sampleRateHz >= 0 && data.sampleRateHz <= 384000)) &&
+             (!('channels' in data) || (data.channels is int && data.channels >= 0 && data.channels <= 16)) &&
+             (!('estimatedBpm' in data) || (data.estimatedBpm is int && data.estimatedBpm >= 0 && data.estimatedBpm <= 300)) &&
+             (!('bpmConfidence' in data) || data.bpmConfidence is string) &&
+             (!('estimatedKey' in data) || data.estimatedKey is string) &&
+             (!('keyConfidence' in data) || data.keyConfidence is string) &&
+             (!('pitchRange' in data) || data.pitchRange is string) &&
+             (!('melodyProfile' in data) || data.melodyProfile is string) &&
+             (!('vocalActivity' in data) || data.vocalActivity is string) &&
+             (!('rhythmProfile' in data) || data.rhythmProfile is string) &&
+             (!('dynamicRangeDb' in data) || data.dynamicRangeDb is string) &&
+             (!('audioQuality' in data) || data.audioQuality is string) &&
+             (!('backgroundNoise' in data) || data.backgroundNoise is string) &&
+             (!('suggestedStyle' in data) || data.suggestedStyle is string) &&
+             (!('recommendedAccompaniment' in data) || data.recommendedAccompaniment is string) &&
+             (!('analysisSource' in data) || data.analysisSource is string) &&
+             (!('generationMode' in data) || data.generationMode in ['automatic', 'advanced']) &&
+             (!('providerUsed' in data) || data.providerUsed is string) &&
+             (!('selectionSummary' in data) || data.selectionSummary is string) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidGenerationJob(data) {
+      return data.jobId is string &&
+             isValidId(data.jobId) &&
+             data.userId is string &&
+             isValidId(data.userId) &&
+             data.projectId is string &&
+             isValidId(data.projectId) &&
+             data.status in ['queued', 'processing', 'completed', 'failed', 'cancelled'] &&
+             data.progress is int && data.progress >= 0 && data.progress <= 100 &&
+             data.currentStage is string &&
+             data.currentStage.size() >= 1 && data.currentStage.size() <= 60 &&
+             (!('errorMessage' in data) || (data.errorMessage is string && data.errorMessage.size() <= 500)) &&
+             (!('errorCode' in data) || (data.errorCode is string && data.errorCode.size() <= 60)) &&
+             (!('generationMode' in data) || data.generationMode in ['automatic', 'advanced']) &&
+             (!('providerName' in data) || (data.providerName is string && data.providerName.size() <= 60)) &&
+             (!('conditioningMode' in data) || (data.conditioningMode is string && data.conditioningMode.size() <= 60)) &&
+             (!('selectedGenre' in data) || (data.selectedGenre is string && data.selectedGenre.size() <= 60)) &&
+             (!('selectedMood' in data) || (data.selectedMood is string && data.selectedMood.size() <= 60)) &&
+             (!('selectedBpm' in data) || (data.selectedBpm is int && data.selectedBpm >= 0 && data.selectedBpm <= 240)) &&
+             (!('selectedKey' in data) || (data.selectedKey is string && data.selectedKey.size() <= 40)) &&
+             (!('selectionReason' in data) || (data.selectionReason is string && data.selectionReason.size() <= 400)) &&
+             (!('instrumentalPath' in data) || isValidStoragePath(data.instrumentalPath, 'instrumentals', data.userId)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             (!('updatedAt' in data) || (data.updatedAt is timestamp && data.updatedAt <= request.time)) &&
+             (!('completedAt' in data) || (data.completedAt is timestamp && data.completedAt <= request.time));
+    }
+
+    function isValidAnalysisJob(data) {
+      return data.jobId is string &&
+             isValidId(data.jobId) &&
+             data.userId is string &&
+             isValidId(data.userId) &&
+             data.projectId is string &&
+             isValidId(data.projectId) &&
+             isValidStoragePath(data.vocalStoragePath, 'vocals', data.userId) &&
+             data.status in ['pending', 'uploading', 'analyzing', 'completed', 'failed'] &&
+             data.progress is int && data.progress >= 0 && data.progress <= 100 &&
+             data.statusMessage is string && data.statusMessage.size() >= 1 && data.statusMessage.size() <= 300 &&
+             (!('errorMessage' in data) || (data.errorMessage is string && data.errorMessage.size() <= 500)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time &&
+             (!('completedAt' in data) || (data.completedAt is timestamp && data.completedAt <= request.time));
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isOwner(userId);
+
+      // Users cannot self-assign 'admin'; role must be 'producer' on client creation.
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().uid == request.auth.uid &&
+                       incoming().role == 'producer' &&
+                       incoming().keys().hasAll(['uid', 'fullName', 'email', 'role', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly([
+                         'uid', 'fullName', 'email', 'photoURL', 'role',
+                         'handle', 'bio', 'preferredGenres', 'exportFormat', 'sampleRate',
+                         'autoNormalize', 'highContrastWaveforms', 'reducedMotion', 'compactTrackView',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidUserProfile(incoming());
+
+      // Owners can update profile/settings; role and uid cannot be escalated or forged by non-admins.
+      allow update: if (isOwner(userId) || isAdmin()) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       (!('uid' in existing()) ? incoming().uid == request.auth.uid : incoming().uid == existing().uid) &&
+                       (!('role' in existing()) ? incoming().role == 'producer' : (isAdmin() || incoming().role == existing().role)) &&
+                       (isAdmin() || incoming().diff(existing()).affectedKeys().hasOnly([
+                         'uid', 'fullName', 'email', 'photoURL', 'role',
+                         'handle', 'bio', 'preferredGenres', 'exportFormat', 'sampleRate',
+                         'autoNormalize', 'highContrastWaveforms', 'reducedMotion', 'compactTrackView',
+                         'updatedAt'
+                       ])) &&
+                       (isAdmin() || incoming().role == 'producer' || ('role' in existing() && incoming().role == existing().role));
+
+      allow delete: if isOwner(userId);
+    }
+
+    match /projects/{projectId} {
+      allow get: if isValidId(projectId) && isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+
+      allow create: if isSignedIn() &&
+                       isValidId(projectId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().projectId == projectId &&
+                       incoming().instrumentalPath == '' &&
+                       incoming().finalAudioPath == '' &&
+                       incoming().keys().hasAll([
+                         'projectId', 'userId', 'projectName',
+                         'originalVocalPath', 'instrumentalPath', 'finalAudioPath',
+                         'status', 'duration', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'projectId', 'userId', 'projectName',
+                         'originalVocalPath', 'instrumentalPath', 'finalAudioPath',
+                         'status', 'duration', 'genre', 'bpm', 'musicalKey',
+                         'stageCompleted', 'mastered',
+                         'analysisStatus', 'analysisProgress', 'analysisMessage', 'analysisError',
+                         'sampleRateHz', 'channels', 'generationMode',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       (!('analysisStatus' in incoming()) || incoming().analysisStatus in ['pending', 'uploading']) &&
+                       isValidProject(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(projectId) &&
+                       (existing().userId == request.auth.uid || isAdmin()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().projectId == existing().projectId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (isAdmin() || (
+                         incoming().instrumentalPath == existing().instrumentalPath &&
+                         incoming().finalAudioPath == existing().finalAudioPath &&
+                         (!('analysisStatus' in incoming()) || incoming().analysisStatus != 'completed' || ('analysisStatus' in existing() && existing().analysisStatus == 'completed')) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'projectName', 'originalVocalPath', 'status', 'duration',
+                           'genre', 'bpm', 'musicalKey', 'stageCompleted', 'mastered',
+                           'analysisStatus', 'analysisProgress', 'analysisMessage', 'analysisError',
+                           'sampleRateHz', 'channels', 'generationMode', 'updatedAt'
+                         ])
+                       )) &&
+                       isValidProject(incoming());
+
+      allow delete: if isSignedIn() && isValidId(projectId) && existing().userId == request.auth.uid;
+    }
+
+    match /generationJobs/{jobId} {
+      allow get: if isValidId(jobId) && isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+
+      allow create: if isSignedIn() &&
+                       isValidId(jobId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().jobId == jobId &&
+                       incoming().status == 'queued' &&
+                       incoming().progress == 0 &&
+                       !('completedAt' in incoming()) &&
+                       (!('instrumentalPath' in incoming()) || incoming().instrumentalPath == '') &&
+                       incoming().keys().hasAll([
+                         'jobId', 'userId', 'projectId', 'status',
+                         'progress', 'currentStage', 'createdAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'jobId', 'userId', 'projectId', 'status',
+                         'progress', 'currentStage', 'errorMessage',
+                         'generationMode', 'selectedGenre', 'selectedMood',
+                         'selectedBpm', 'selectedKey', 'instrumentalPath',
+                         'createdAt', 'updatedAt', 'completedAt'
+                       ]) &&
+                       isValidGenerationJob(incoming()) &&
+                       exists(/databases/$(database)/documents/projects/$(incoming().projectId)) &&
+                       get(/databases/$(database)/documents/projects/$(incoming().projectId)).data.userId == request.auth.uid;
+
+      allow update: if isSignedIn() &&
+                       isValidId(jobId) &&
+                       isValidGenerationJob(incoming()) &&
+                       incoming().jobId == existing().jobId &&
+                       incoming().userId == existing().userId &&
+                       incoming().projectId == existing().projectId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (isAdmin() || (
+                         existing().userId == request.auth.uid &&
+                         existing().status in ['queued', 'processing'] &&
+                         incoming().status == 'cancelled' &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['status', 'completedAt'])
+                       ));
+
+      allow delete: if isSignedIn() && isValidId(jobId) && existing().userId == request.auth.uid;
+    }
+
+    match /analysisJobs/{jobId} {
+      allow get: if isValidId(jobId) && isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+
+      allow create: if isSignedIn() &&
+                       isValidId(jobId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().jobId == jobId &&
+                       incoming().status in ['pending', 'uploading'] &&
+                       incoming().progress >= 0 && incoming().progress <= 99 &&
+                       !('completedAt' in incoming()) &&
+                       incoming().keys().hasAll([
+                         'jobId', 'userId', 'projectId', 'vocalStoragePath',
+                         'status', 'progress', 'statusMessage', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'jobId', 'userId', 'projectId', 'vocalStoragePath',
+                         'status', 'progress', 'statusMessage', 'errorMessage',
+                         'createdAt', 'updatedAt', 'completedAt'
+                       ]) &&
+                       isValidAnalysisJob(incoming()) &&
+                       exists(/databases/$(database)/documents/projects/$(incoming().projectId)) &&
+                       get(/databases/$(database)/documents/projects/$(incoming().projectId)).data.userId == request.auth.uid;
+
+      allow update: if isSignedIn() &&
+                       isValidId(jobId) &&
+                       isValidAnalysisJob(incoming()) &&
+                       incoming().jobId == existing().jobId &&
+                       incoming().userId == existing().userId &&
+                       incoming().projectId == existing().projectId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (isAdmin() || (
+                         existing().userId == request.auth.uid &&
+                         existing().status in ['pending', 'uploading', 'analyzing'] &&
+                         incoming().status in ['pending', 'uploading', 'analyzing', 'failed'] &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'vocalStoragePath', 'status', 'progress', 'statusMessage',
+                           'errorMessage', 'updatedAt', 'completedAt'
+                         ])
+                       ));
+
+      allow delete: if isSignedIn() && isValidId(jobId) && existing().userId == request.auth.uid;
+    }
+
+    match /admins/{adminUid} {
+      allow get: if isSignedIn() && request.auth.uid == adminUid;
+      allow list, create, update, delete: if false;
+    }
+  }
+}

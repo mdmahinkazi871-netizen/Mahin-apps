@@ -1,0 +1,389 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated Mahin Apps producer profile and studio preferences (no passwords stored; role escalation forbidden).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Authentication UID of the profile owner."
+        },
+        "fullName": {
+          "type": "string",
+          "description": "Producer full display name."
+        },
+        "email": {
+          "type": "string",
+          "description": "Verified account email address."
+        },
+        "photoURL": {
+          "type": "string",
+          "description": "Optional profile avatar URL."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["producer", "admin"],
+          "description": "Account role. Client writes may only initialize 'producer'; 'admin' is managed server-side."
+        },
+        "handle": {
+          "type": "string",
+          "description": "Studio handle."
+        },
+        "bio": {
+          "type": "string",
+          "description": "Producer biography."
+        },
+        "preferredGenres": {
+          "type": "array",
+          "description": "Preferred music production genres."
+        },
+        "exportFormat": {
+          "type": "string",
+          "description": "Default audio export format."
+        },
+        "sampleRate": {
+          "type": "string",
+          "description": "Default audio sample rate."
+        },
+        "autoNormalize": {
+          "type": "boolean",
+          "description": "Whether to auto-normalize exports."
+        },
+        "highContrastWaveforms": {
+          "type": "boolean",
+          "description": "High-contrast studio waveform UI setting."
+        },
+        "reducedMotion": {
+          "type": "boolean",
+          "description": "Reduced motion accessibility setting."
+        },
+        "compactTrackView": {
+          "type": "boolean",
+          "description": "Compact mixer track layout setting."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of profile creation (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last profile update (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": ["uid", "fullName", "email", "role", "createdAt", "updatedAt"]
+    },
+    "Project": {
+      "title": "Project",
+      "description": "User-owned Mahin Apps music project metadata pointing to owner-isolated Storage paths.",
+      "type": "object",
+      "properties": {
+        "projectId": {
+          "type": "string",
+          "description": "Firestore document ID for the project."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "projectName": {
+          "type": "string",
+          "description": "Project display title."
+        },
+        "originalVocalPath": {
+          "type": "string",
+          "description": "Firebase Storage path under vocals/{userId}/..."
+        },
+        "instrumentalPath": {
+          "type": "string",
+          "description": "Firebase Storage path under instrumentals/{userId}/... (backend-written)."
+        },
+        "finalAudioPath": {
+          "type": "string",
+          "description": "Firebase Storage path under final-audio/{userId}/... (backend-written)."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["draft", "vocal_uploaded", "analyzing", "generating", "mastering", "completed", "failed"],
+          "description": "Current pipeline state."
+        },
+        "duration": {
+          "type": "integer",
+          "description": "Audio duration in milliseconds."
+        },
+        "genre": {
+          "type": "string",
+          "description": "Selected music genre."
+        },
+        "bpm": {
+          "type": "integer",
+          "description": "Tempo in BPM."
+        },
+        "musicalKey": {
+          "type": "string",
+          "description": "Musical key signature."
+        },
+        "stageCompleted": {
+          "type": "integer",
+          "description": "Completed workflow stage index (1-6)."
+        },
+        "mastered": {
+          "type": "boolean",
+          "description": "Whether the project master stage is complete."
+        },
+        "analysisStatus": {
+          "type": "string",
+          "enum": ["pending", "uploading", "analyzing", "completed", "failed"],
+          "description": "Current vocal upload/audio analysis pipeline status."
+        },
+        "analysisProgress": {
+          "type": "integer",
+          "description": "Current analysis job progress (0-100)."
+        },
+        "analysisMessage": {
+          "type": "string",
+          "description": "Human-readable upload or analysis status message."
+        },
+        "analysisError": {
+          "type": "string",
+          "description": "Error details if upload or analysis failed."
+        },
+        "sampleRateHz": {
+          "type": "integer",
+          "description": "Detected audio sample rate in Hz (0 if unknown)."
+        },
+        "channels": {
+          "type": "integer",
+          "description": "Detected audio channel count (0 if unknown)."
+        },
+        "estimatedBpm": {
+          "type": "integer",
+          "description": "Backend estimated tempo in BPM (0 if unknown)."
+        },
+        "bpmConfidence": {
+          "type": "string",
+          "description": "Confidence label for tempo estimation."
+        },
+        "estimatedKey": {
+          "type": "string",
+          "description": "Backend estimated musical key or Unknown."
+        },
+        "keyConfidence": {
+          "type": "string",
+          "description": "Confidence label for musical key estimation."
+        },
+        "pitchRange": {
+          "type": "string",
+          "description": "Detected vocal pitch range (e.g. A3 - E5 or Unknown)."
+        },
+        "melodyProfile": {
+          "type": "string",
+          "description": "Pitch contour and melody characteristics."
+        },
+        "vocalActivity": {
+          "type": "string",
+          "description": "Detected vocal activity coverage and phrasing density."
+        },
+        "rhythmProfile": {
+          "type": "string",
+          "description": "Rhythmic regularity and onset transient profile."
+        },
+        "dynamicRangeDb": {
+          "type": "string",
+          "description": "Dynamic range / crest factor and peak headroom."
+        },
+        "audioQuality": {
+          "type": "string",
+          "description": "Assessed recording quality rating."
+        },
+        "backgroundNoise": {
+          "type": "string",
+          "description": "Estimated background noise floor / SNR assessment."
+        },
+        "suggestedStyle": {
+          "type": "string",
+          "description": "Suggested music genre/style derived from detected metrics."
+        },
+        "recommendedAccompaniment": {
+          "type": "string",
+          "description": "Recommended instrumental arrangement derived from vocal metrics."
+        },
+        "analysisSource": {
+          "type": "string",
+          "description": "Source engine used for analysis (e.g. ffmpeg+librosa)."
+        },
+        "generationMode": {
+          "type": "string",
+          "enum": ["automatic", "advanced"],
+          "description": "Whether accompaniment parameters were auto-selected or user-customized."
+        },
+        "providerUsed": {
+          "type": "string",
+          "description": "MusicProvider adapter used to generate instrumental accompaniment."
+        },
+        "selectionSummary": {
+          "type": "string",
+          "description": "Explanation of automatic or advanced accompaniment selection."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of project creation (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "projectId",
+        "userId",
+        "projectName",
+        "originalVocalPath",
+        "instrumentalPath",
+        "finalAudioPath",
+        "status",
+        "duration",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "GenerationJob": {
+      "title": "GenerationJob",
+      "description": "Backend AI music generation pipeline job linked to an owner-verified project.",
+      "type": "object",
+      "properties": {
+        "jobId": {
+          "type": "string",
+          "description": "Firestore document ID for the job."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID."
+        },
+        "projectId": {
+          "type": "string",
+          "description": "Associated project document ID in /projects/{projectId}."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["queued", "processing", "completed", "failed", "cancelled"],
+          "description": "Job execution status."
+        },
+        "progress": {
+          "type": "integer",
+          "description": "Completion percentage (0-100)."
+        },
+        "currentStage": {
+          "type": "string",
+          "description": "Human-readable active pipeline stage."
+        },
+        "errorMessage": {
+          "type": "string",
+          "description": "Optional failure description set by backend."
+        },
+        "errorCode": {
+          "type": "string",
+          "description": "Structured machine-readable error code (e.g. PROVIDER_NOT_CONFIGURED)."
+        },
+        "generationMode": {
+          "type": "string",
+          "enum": ["automatic", "advanced"],
+          "description": "Automatic vocal-driven style selection or user advanced controls."
+        },
+        "providerName": {
+          "type": "string",
+          "description": "MusicProvider adapter ID assigned by backend."
+        },
+        "conditioningMode": {
+          "type": "string",
+          "description": "audio_conditioned or analysis_conditioned."
+        },
+        "selectedGenre": { "type": "string" },
+        "selectedMood": { "type": "string" },
+        "selectedBpm": { "type": "integer" },
+        "selectedKey": { "type": "string" },
+        "selectionReason": { "type": "string" },
+        "instrumentalPath": {
+          "type": "string",
+          "description": "Backend-written Storage path under instrumentals/{userId}/..."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of job enqueue (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last job update."
+        },
+        "completedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Optional server timestamp when job reaches terminal state."
+        }
+      },
+      "required": ["jobId", "userId", "projectId", "status", "progress", "currentStage", "createdAt"]
+    },
+    "AnalysisJob": {
+      "title": "AnalysisJob",
+      "description": "Vocal upload and FFmpeg/librosa audio analysis job tracked per authenticated user.",
+      "type": "object",
+      "properties": {
+        "jobId": { "type": "string" },
+        "userId": { "type": "string" },
+        "projectId": { "type": "string" },
+        "vocalStoragePath": { "type": "string" },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "uploading", "analyzing", "completed", "failed"]
+        },
+        "progress": { "type": "integer" },
+        "statusMessage": { "type": "string" },
+        "errorMessage": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "completedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["jobId", "userId", "projectId", "status", "progress", "statusMessage", "createdAt", "updatedAt"]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Server-managed admin allowlist marker document.",
+      "type": "object",
+      "properties": {
+        "role": {
+          "type": "string",
+          "description": "Admin role label."
+        }
+      },
+      "required": ["role"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile, non-escalatable role, and studio preferences isolated by userId."
+    },
+    "/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/Project" },
+      "description": "Top-level user-owned projects isolated by userId with Storage path ownership checks."
+    },
+    "/generationJobs/{jobId}": {
+      "schema": { "$ref": "#/entities/GenerationJob" },
+      "description": "Top-level AI generation jobs linked to user-owned projects."
+    },
+    "/analysisJobs/{jobId}": {
+      "schema": { "$ref": "#/entities/AnalysisJob" },
+      "description": "Top-level vocal upload and audio analysis jobs linked to user-owned projects."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Server-managed admin membership markers."
+    }
+  }
+}
