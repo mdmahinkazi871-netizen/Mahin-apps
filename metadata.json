@@ -1,0 +1,6 @@
+{
+  "name": "Mahin Apps",
+  "description": "Premium AI music production studio foundation for vocal analysis, instrumental generation, mixing, and mastering.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
